@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажёр: Задание 19 ЕГЭ (База)</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --primary-color: #3498db;
+            --primary-hover: #2980b9;
+            --accent-color: #e74c3c;
+            --border-color: #e0e6ed;
+            --separator: #ff9f43;
+            --answer-bg: #e8f8f5;
+            --answer-text: #117a65;
+            --sidebar-width: 320px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+            font-size: 18px;
+            transition: padding-left 0.3s ease;
+        }
+
+        /* Боковая панель */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -350px; /* Скрыта по умолчанию */
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--card-bg);
+            box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+            transition: left 0.3s ease;
+            z-index: 999;
+            padding: 25px;
+            overflow-y: auto;
+            border-right: 4px solid var(--separator);
+        }
+
+        .sidebar.open {
+            left: 0;
+        }
+
+        .sidebar h2 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--separator);
+            padding-bottom: 10px;
+            font-size: 1.4em;
+        }
+
+        .sidebar .rules-list {
+            list-style: none;
+        }
+
+        .sidebar .rules-list li {
+            margin-bottom: 12px;
+            padding: 12px;
+            background: var(--bg-color);
+            border-radius: 8px;
+            font-size: 0.95em;
+        }
+
+        .sidebar .rules-list strong {
+            color: var(--primary-color);
+            display: inline-block;
+            min-width: 40px;
+        }
+
+        /* Кнопка открытия панели */
+        .sidebar-toggle {
+            position: fixed;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.4);
+            z-index: 1000;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .sidebar-toggle:hover {
+            background: var(--primary-hover);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .sidebar-toggle.active {
+            left: calc(var(--sidebar-width) + 20px);
+            background: var(--accent-color);
+        }
+
+        /* Затемнение фона при открытой панели */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.3);
+            z-index: 998;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .overlay.active {
+            display: block;
+            opacity: 1;
+        }
+
+        /* Шапка */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--card-bg);
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border-bottom: 4px solid var(--separator);
+            position: relative;
+        }
+
+        h1 {
+            font-size: 2em;
+            color: var(--text-color);
+            margin-bottom: 10px;
+        }
+
+        /* Сетка задач */
+        .tasks-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+            max-width: 1400px;
+            margin: 0 auto;
+            transition: margin-left 0.3s ease;
+        }
+
+        @media (min-width: 992px) {
+            .tasks-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* Карточка задачи */
+        .task-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            border-left: 6px solid var(--primary-color);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s ease;
+        }
+
+        .task-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        .task-header {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .task-number {
+            background: var(--primary-color);
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            margin-right: 15px;
+            flex-shrink: 0;
+            font-size: 1.1em;
+            margin-top: 2px;
+        }
+
+        .task-text {
+            font-weight: 600;
+            font-size: 1.05em;
+        }
+
+        /* Поле для решения */
+        .solution-area {
+            margin: 15px 0;
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 2px dashed #bdc3c7;
+            border-radius: 8px;
+            background-color: #fdfdfd;
+            font-family: inherit;
+            font-size: 1em;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        .solution-area:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            background-color: #fff;
+        }
+
+        .solution-area::placeholder {
+            color: #95a5a6;
+            font-style: italic;
+        }
+
+        /* Блок с ответом */
+        .answer-section {
+            margin-top: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-check {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background-color 0.3s;
+            align-self: flex-start;
+        }
+
+        .btn-check:hover {
+            background-color: #c0392b;
+        }
+
+        .answer-box {
+            display: none;
+            background-color: var(--answer-bg);
+            color: var(--answer-text);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--answer-text);
+            font-weight: 600;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .answer-box.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Подвал */
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #95a5a6;
+            font-size: 0.85em;
+        }
+
+        .vk-link {
+            color: #95a5a6;
+            text-decoration: none;
+            border-bottom: 1px dotted #95a5a6;
+            transition: color 0.3s;
+        }
+
+        .vk-link:hover {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+
+        /* Адаптив для мобильных */
+        @media (max-width: 768px) {
+            body { font-size: 16px; padding: 10px; }
+            .sidebar { width: 280px; left: -300px; }
+            .sidebar-toggle.active { left: 300px; }
+            h1 { font-size: 1.5em; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Выдвижная панель с признаками делимости -->
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+    <aside class="sidebar" id="sidebar">
+        <h2>Признаки делимости</h2>
+        <ul class="rules-list">
+            <li><strong>на 2:</strong> Число оканчивается на чётную цифру (0, 2, 4, 6, 8).</li>
+            <li><strong>на 3:</strong> Сумма цифр числа делится на 3.</li>
+            <li><strong>на 4:</strong> Две последние цифры числа образуют число, делящееся на 4 (или это 00).</li>
+            <li><strong>на 5:</strong> Число оканчивается на 0 или 5.</li>
+            <li><strong>на 9:</strong> Сумма цифр числа делится на 9.</li>
+            <li><strong>на 10:</strong> Число оканчивается на 0.</li>
+            <li><strong>на 11:</strong> Разность между суммой цифр на чётных местах и суммой цифр на нечётных местах (или наоборот) делится на 11 (или равна 0).</li>
+            <li><strong>на 25:</strong> Две последние цифры числа — 00, 25, 50 или 75.</li>
+        </ul>
+    </aside>
+
+    <!-- Кнопка вызова панели -->
+    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()" title="Показать признаки делимости">
+        📌
+    </button>
+
+    <header>
+        <h1>Тренажёр: Задание 19 (ЕГЭ База)</h1>
+        <p>Реши задачу в поле для решения, затем проверь ответ.</p>
+    </header>
+
+    <main class="tasks-grid" id="tasks-container">
+        <!-- Задачи будут добавлены сюда через JS -->
+    </main>
+
+    <footer>
+        <p>Интерактивный тренажёр для подготовки к ЕГЭ по математике (базовый уровень).</p>
+        <p>Автор: <a href="https://vk.ru/country_tutor" target="_blank" class="vk-link">Группа ВК "Country Tutor"</a></p>
+    </footer>
+
+    <script>
+        // Массив задач (все 45 уникальных задач из скриншотов)
+        const tasks = [
+            { id: 1, text: "Найдите шестизначное натуральное число, которое записывается только цифрами 2 и 0 и делится на 24. В ответе укажите какое-нибудь одно такое число.", answer: "222000, 220200, 202200 (и другие)" },
+            { id: 2, text: "Найдите шестизначное натуральное число, которое записывается только цифрами 1 и 2 и делится на 24. В ответе укажите какое-нибудь одно такое число.", answer: "122112, 221112, 212112 (и другие)" },
+            { id: 3, text: "Найдите шестизначное натуральное число, которое записывается только цифрами 1 и 2 и делится на 72. В ответе укажите какое-нибудь одно такое число.", answer: "122112, 212112, 221112 (и другие)" },
+            { id: 4, text: "Найдите шестизначное натуральное число, которое записывается только цифрами 1 и 6 и делится на 24. В ответе укажите какое-нибудь одно такое число.", answer: "611616, 161616, 116616 (и другие)" },
+            { id: 5, text: "Найдите шестизначное натуральное число, которое записывается только цифрами 0 и 6 и делится на 90. В ответе укажите какое-нибудь одно такое число.", answer: "666000, 660600, 660060, 606600 (и другие)" },
+            { id: 6, text: "Найдите шестизначное натуральное число, которое записывается только цифрами 1 и 5 и делится на 45. В ответе укажите какое-нибудь одно такое число.", answer: "111555, 515115, 551115, 511515 (и другие)" },
+            { id: 7, text: "Найдите шестизначное натуральное число, которое записывается только цифрами 2 и 0 и делится на 30. В ответе укажите какое-нибудь одно такое число.", answer: "222000, 220200, 220020, 202020 (и другие)" },
+            { id: 8, text: "Найдите шестизначное натуральное число, которое записывается только цифрами 1 и 5 и делится на 55. В ответе укажите какое-нибудь одно такое число.", answer: "111155, 115115, 511115, 555115 (и другие)" },
+            { id: 9, text: "Найдите трёхзначное натуральное число, которое при делении на 4, на 5 и на 6 даёт в остатке 2 и цифры которого чётные. В ответе укажите какое-нибудь одно такое число.", answer: "242, 422, 482, 602, 662, 842" },
+            { id: 10, text: "Вычеркните в числе 181615121 три цифры так, чтобы получившееся число делилось на 12. В ответе укажите какое-нибудь одно такое число.", answer: "181512, 116112, 811512, 181152 (и другие)" },
+            { id: 11, text: "Найдите трёхзначное число A, обладающее всеми следующими свойствами: сумма цифр числа A делится на 6; сумма цифр числа A+3 делится на 6; число A больше 350 и меньше 400. В ответе укажите какое-нибудь одно такое число.", answer: "369, 378, 387" },
+            { id: 12, text: "Найдите четырёхзначное число, кратное 15, произведение цифр которого больше 35, но меньше 45. В ответе укажите какое-нибудь одно такое число.", answer: "1185, 1245, 1815, 8115, 1425, 2145, 2415, 4125, 4215" },
+            { id: 13, text: "Найдите четырёхзначное число, кратное 12, произведение цифр которого равно 10. В ответе укажите какое-нибудь одно такое число.", answer: "1152, 1512, 5112" },
+            { id: 14, text: "Найдите четырёхзначное число, кратное 44, любые две соседние цифры которого отличаются на 1. В ответе укажите какое-нибудь одно такое число.", answer: "1012, 3432, 1232, 3212, 5456, 5676, 7656, 7876" },
+            { id: 15, text: "Найдите четырёхзначное число, кратное 66, все цифры которого различны и чётны. В ответе укажите какое-нибудь одно такое число.", answer: "4026, 2046, 4620, 2640, 6204, 6402" },
+            { id: 16, text: "Найдите трёхзначное число, кратное 70, все цифры которого различны, а сумма квадратов цифр делится на 5, но не делится на 25. В ответе укажите какое-нибудь одно такое число.", answer: "210, 420, 630, 840, 980" },
+            { id: 17, text: "Найдите трёхзначное натуральное число, большее 400, но меньшее 650, которое делится на каждую свою цифру и все цифры которого различны и не равны нулю. В ответе укажите какое-нибудь одно такое число.", answer: "412, 432, 612, 624, 648" },
+            { id: 18, text: "Найдите трёхзначное натуральное число, большее 500, которое при делении на 8 и на 5 даёт равные ненулевые остатки, и средняя цифра которого является средним арифметическим крайних цифр. В ответе укажите какое-нибудь одно такое число.", answer: "642, 963" },
+            { id: 19, text: "Найдите трёхзначное натуральное число, кратное 4, сумма цифр которого равна их произведению. В ответе укажите какое-нибудь одно такое число.", answer: "312, 132" },
+            { id: 20, text: "Цифры четырёхзначного числа, кратного 5, записали в обратном порядке и получили второе четырёхзначное число. Затем из первого числа вычли второе и получили 1458. В ответе укажите какое-нибудь одно такое число.", answer: "7065, 7175, 7285, 7395" },
+            { id: 21, text: "Найдите четырёхзначное число, которое в 3 раза меньше четвёртой степени некоторого натурального числа. В ответе укажите какое-нибудь одно такое число.", answer: "2187, 6912" },
+            { id: 22, text: "Найдите шестизначное натуральное число, которое записывается только цифрами 2 и 0 и делится на 120. В ответе укажите какое-нибудь одно такое число.", answer: "222000, 202200, 220200" },
+            { id: 23, text: "Найдите четырёхзначное число, кратное 24, произведение цифр которого равно 16. В ответе укажите какое-нибудь одно такое число.", answer: "1128, 1224, 8112" },
+            { id: 24, text: "Найдите пятизначное число, кратное 22, любые две соседние цифры которого отличаются на 2. В ответе укажите какое-нибудь одно такое число.", answer: "46464, 46420, 42020" },
+            { id: 25, text: "Найдите четырёхзначное число, кратное 22, произведение цифр которого равно 24. В ответе укажите какое-нибудь одно такое число.", answer: "4312, 2134, 1342, 3124" },
+            { id: 26, text: "Найдите пятизначное число, кратное 25, любые две соседние цифры которого отличаются на 2. В ответе укажите какое-нибудь одно такое число.", answer: "13575, 53575, 97575, 57575, 57975, 97975" },
+            { id: 27, text: "Найдите пятизначное число, кратное 15, любые две соседние цифры которого отличаются на 3. В ответе укажите какое-нибудь одно такое число.", answer: "63030, 69630, 63630" },
+            { id: 28, text: "Найдите пятизначное число, кратное 15, произведение цифр которого равно 60. В ответе укажите какое-нибудь одно такое число.", answer: "11265, 11625, 12165, 16125, 16215, 12615, 21165, 61125, 21615, 61215, 26115, 62115" },
+            { id: 29, text: "Найдите четырёхзначное число, кратное 12, произведение цифр которого равно 60. В ответе укажите какое-нибудь одно такое число.", answer: "2532, 5232, 2352, 3252" },
+            { id: 30, text: "Найдите пятизначное число, кратное 12, любые две соседние цифры которого отличаются на 3. В ответе укажите какое-нибудь одно такое число.", answer: "63036, 63636, 69636, 63696, 69696" },
+            { id: 31, text: "Четырёхзначное число A состоит из цифр 0, 1, 5, 6, а четырёхзначное число B — из цифр 0, 1, 2, 3. Известно, что B = 2A. Найдите число A. В ответе укажите какое-нибудь одно такое число.", answer: "1065, 1506, 1560, 1605" },
+            { id: 32, text: "Найдите семизначное натуральное число, которое записывается только цифрами 1 и 2 и делится на 72. В ответе укажите какое-нибудь одно такое число.", answer: "1112112, 1121112, 1211112, 2111112" },
+            { id: 33, text: "Найдите трёхзначное натуральное число, большее 600, которое при делении и на 3, и на 4, и на 5 даёт в остатке 1 и цифры в записи которого расположены в порядке убывания слева направо. В ответе укажите какое-нибудь одно такое число.", answer: "721, 841, 961" },
+            { id: 34, text: "Найдите четырёхзначное число, большее 2000, но меньшее 4000, которое делится на 18 и каждая следующая цифра которого больше предыдущей. В ответе укажите какое-нибудь одно такое число.", answer: "2358, 3456" },
+            { id: 35, text: "Найдите четырёхзначное число, большее 1000, но меньшее 1300, которое делится на 18 и сумма цифр которого равна 18. В ответе укажите какое-нибудь одно такое число.", answer: "1098, 1188, 1278, 1296" },
+            { id: 36, text: "Вычеркните в числе 30239545 три цифры так, чтобы получившееся число делилось на 22. В ответе укажите какое-нибудь одно получившееся число.", answer: "30294, 30954" },
+            { id: 37, text: "Вычеркните в числе 59678406 три цифры так, чтобы получившееся число делилось на 60. В ответе укажите какое-нибудь одно получившееся число.", answer: "57840, 59640, 96780, 96840" },
+            { id: 38, text: "Вычеркните в числе 75416303 три цифры так, чтобы получившееся число делилось на 30. В ответе укажите какое-нибудь одно получившееся число.", answer: "51630, 54630, 74130, 74160, 75630" },
+            { id: 39, text: "Вычеркните в числе 48725459 три цифры так, чтобы получившееся число делилось на 15. В ответе укажите какое-нибудь одно получившееся число.", answer: "48255, 82545, 87255" },
+            { id: 40, text: "Найдите трёхзначное число, кратное 11, все цифры которого различны, а сумма квадратов цифр делится на 3, но не делится на 9. В ответе укажите какое-нибудь одно такое число.", answer: "154, 187, 275, 451, 517, 528, 572, 715, 748, 781" },
+            { id: 41, text: "Найдите трёхзначное число, кратное 40, все цифры которого различны, а сумма квадратов цифр делится на 4, но не делится на 16. В ответе укажите какое-нибудь одно такое число.", answer: "240, 280, 640, 680" },
+            { id: 42, text: "Найдите трёхзначное число, кратное 11, все цифры которого различны, а сумма квадратов цифр делится на 4, но не делится на 16. В ответе укажите какое-нибудь одно такое число.", answer: "264, 286, 462, 682" },
+            { id: 43, text: "Найдите трёхзначное число, кратное 40, все цифры которого различны, а сумма квадратов цифр делится на 5, но не делится на 25. В ответе укажите какое-нибудь одно такое число.", answer: "120, 240, 360, 480, 760, 840, 920" },
+            { id: 44, text: "На шести карточках написаны цифры 1; 1; 2; 3; 5; 8. В выражении ⬜ + ⬜⬜ + ⬜⬜⬜ вместо каждого квадратика положили карточку. Полученная сумма делится на 20. В ответе укажите какую-нибудь одну такую сумму.", answer: "200, 380, 560" },
+            { id: 45, text: "На шести карточках написаны цифры 3; 6; 7; 7; 8; 9. В выражении ⬜ + ⬜⬜ + ⬜⬜⬜ положили карточки. Сумма делится на 10, но не делится на 20. В ответе укажите какую-нибудь одну такую сумму.", answer: "490, 850, 1030" }
+        ];
+
+        const container = document.getElementById('tasks-container');
+
+        // Рендер задач
+        tasks.forEach(task => {
+            const card = document.createElement('div');
+            card.className = 'task-card';
+            
+            card.innerHTML = `
+                <div class="task-header">
+                    <div class="task-number">${task.id}</div>
+                    <div class="task-text">${task.text}</div>
+                </div>
+                <textarea class="solution-area" placeholder="Запишите ваше решение здесь..."></textarea>
+                <div class="answer-section">
+                    <button class="btn-check" onclick="toggleAnswer(this)">Показать ответ</button>
+                    <div class="answer-box">
+                        <strong>Ответ:</strong> ${task.answer}
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+
+        // Функция показа/скрытия ответа
+        function toggleAnswer(button) {
+            const answerBox = button.nextElementSibling;
+            if (answerBox.classList.contains('show')) {
+                answerBox.classList.remove('show');
+                button.textContent = 'Показать ответ';
+                button.style.backgroundColor = 'var(--accent-color)';
+            } else {
+                answerBox.classList.add('show');
+                button.textContent = 'Скрыть ответ';
+                button.style.backgroundColor = '#7f8c8d';
+            }
+        }
+
+        // Функция выдвижения панели
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            const toggleBtn = document.getElementById('sidebarToggle');
+            
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('active');
+            toggleBtn.classList.toggle('active');
+            
+            if (sidebar.classList.contains('open')) {
+                toggleBtn.innerHTML = '✖';
+            } else {
+                toggleBtn.innerHTML = '📌';
+            }
+        }
+    </script>
+</body>
+</html>
